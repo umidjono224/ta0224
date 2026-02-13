@@ -1,0 +1,299 @@
+// Foydalanuvchi: Mijoz / Haydovchi ikkisi ham
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MIJOZ        // Foydalanuvchi
+  HAYDOVCHI    // Haydovchi
+  ADMIN        // Administrator
+}
+
+enum RideStatus {
+  AKTIV_QIDIRdI      // Haydovchi qidirilmoqda
+  HAYDOVCHI_TOPILDI  // Haydovchi topildi
+  YOLDA              // Yo'lda kelmoqda
+  BOSHLANDI          // Safar boshlandi
+  TUGADI             // Safar tugadi
+  BEKOR_QILINDI      // Bekor qilindi
+}
+
+enum PaymentMethod {
+  NAQD         // Naqd pul
+  KARTA        // Bank kartasi
+  DKW          // Dkw (To'lov tizimi)
+}
+
+enum DriverStatus {
+  OFFLINE      // Offline
+  ONLINE       // Online
+  SAFARDA      // Safarda
+  BAND         // Bloklangan
+}
+
+// Foydalanuvchilar (Mijozlar va Haydovchilar)
+model User {
+  id            String      @id @default(cuid())
+  
+  // Asosiy ma'lumotlar
+  nomi          String
+  telefon       String      @unique
+  email         String?     @unique
+  password      String
+  rol           UserRole    @default(MIJOZ)
+  
+  // Profil
+  avatar        String?
+  jinsiy        String?     // ERKAK/AYOL
+  tug_sana      DateTime?
+  
+  // Manzil
+  manzil        String?
+  shahar        String?
+  
+  // Holat
+  aktiv         Boolean     @default(true)
+  bloklangan    Boolean     @default(false)
+  
+  // Timestamps
+  yaratilgan    DateTime    @default(now())
+  yangilangan   DateTime    @updatedAt
+  
+  // Relatsiyalar
+  haydovchi     Haydovchi?
+  buyurtmalar   Buyurtma[]  @relation("MijozBuyurtmalari")
+  reyting       Reyting[]   @relation("MijozReyting")
+  
+  @@index([telefon])
+  @@index([rol])
+}
+
+// Haydovchi profilи
+model Haydovchi {
+  id              String        @id @default(cuid())
+  
+  // User munosabati
+  userId          String        @unique
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Shaxsi ma'lumotlar
+  pasport_raqami  String        @unique
+  guvohnoma_raqami String       @unique
+  guvohnoma_muddati DateTime
+  
+  // Avtomobil
+  avtomobili      Avtomobil?
+  
+  // Holat
+  holati          DriverStatus  @default(OFFLINE)
+  online_qilgan   DateTime?
+  
+  // Joylashuvi
+  latitude        Float?
+  longitude       Float?
+  oxirgi_yangilandi DateTime?
+  
+  // Daromad
+  umumiy_daromad  Float         @default(0)
+  bugungi_daromad Float         @default(0)
+  
+  // Rating
+  o_rtacha_reyting Float        @default(5)
+  reyting_soni    Int          @default(0)
+  
+  // Timestamps
+  yaratilgan      DateTime     @default(now())
+  yangilangan     DateTime     @updatedAt
+  
+  // Relatsiyalar
+  buyurtmalar     Buyurtma[]   @relation("HaydovchiBuyurtmalari")
+  reyting         Reyting[]    @relation("HaydovchiReyting")
+  
+  @@index([holati])
+  @@index([userId])
+}
+
+// Avtomobil
+model Avtomobil {
+  id            String    @id @default(cuid())
+  
+  // Haydovchi
+  haydovchiId   String    @unique
+  haydovchi     Haydovchi @relation(fields: [haydovchiId], references: [id], onDelete: Cascade)
+  
+  // Avtomobil ma'lumotlari
+  marka         String    // (Matiz, Chevrolet, Hyundai)
+  modeli        String    // (Spark, Nexia, i10)
+  yili          Int
+  rangi         String
+  raqami        String    @unique
+  
+  // Qo'shimcha
+  o_rindisi     Int       // O'rindis soni
+  suvga_chidami String    // AC yo'q/AC bor
+  
+  // Holat
+  tekshirildi   Boolean   @default(false)
+  aktiv         Boolean   @default(true)
+  
+  // Timestamps
+  yaratilgan    DateTime  @default(now())
+  yangilangan   DateTime  @updatedAt
+  
+  @@index([haydovchiId])
+}
+
+// Buyurtma
+model Buyurtma {
+  id              String        @id @default(cuid())
+  
+  // Foydalanuvchilar
+  mijozId         String
+  mijoz           User          @relation("MijozBuyurtmalari", fields: [mijozId], references: [id])
+  
+  haydovchiId     String?
+  haydovchi       Haydovchi?    @relation("HaydovchiBuyurtmalari", fields: [haydovchiId], references: [id])
+  
+  // Joylashuvlar
+  boshlang_lat    Float
+  boshlang_lon    Float
+  boshlang_manzil String
+  
+  tugun_lat       Float
+  tugun_lon       Float
+  tugun_manzil    String
+  
+  // Masofa va vaqt
+  masofa_km       Float
+  vaqt_minut      Int         // Taxminiy vaqt
+  
+  // Holat
+  holati          RideStatus  @default(AKTIV_QIDIRdI)
+  
+  // Narx
+  narx            Float
+  to_lov_usuli    PaymentMethod @default(NAQD)
+  tolandi         Boolean     @default(false)
+  
+  // Vaqt
+  chaqirilgan     DateTime    @default(now())
+  boshlangan      DateTime?
+  tugagan         DateTime?
+  
+  // Timestamps
+  yaratilgan      DateTime    @default(now())
+  yangilangan     DateTime    @updatedAt
+  
+  // Relatsiyalar
+  sharhlar        Shahr[]
+  
+  @@index([mijozId])
+  @@index([haydovchiId])
+  @@index([holati])
+  @@index([chaqirilgan])
+}
+
+// To'lov
+model To_lov {
+  id            String      @id @default(cuid())
+  
+  buyurtmaId    String      @unique
+  buyurtma      Buyurtma    @relation(fields: [buyurtmaId], references: [id], onDelete: Cascade)
+  
+  summa         Float
+  usuli         PaymentMethod
+  
+  muvaffaqiyatli Boolean    @default(true)
+  
+  yaratilgan    DateTime    @default(now())
+  
+  @@index([buyurtmaId])
+}
+
+// Reyting va Sharh
+model Reyting {
+  id            String    @id @default(cuid())
+  
+  // Har kim reytingni berib bo'lishi mumkin
+  berilgan_ot   String?   // Kim tomonidan berilgan
+  
+  // Haydovchiga reyting
+  haydovchiId   String?
+  haydovchi     Haydovchi? @relation("HaydovchiReyting", fields: [haydovchiId], references: [id], onDelete: Cascade)
+  
+  // Mijozga reyting
+  mijozId       String?
+  mijoz         User?     @relation("MijozReyting", fields: [mijozId], references: [id], onDelete: Cascade)
+  
+  // Reyting
+  ball          Int       // 1-5
+  sharh         String?
+  
+  // Vaqt
+  yaratilgan    DateTime  @default(now())
+  
+  @@index([haydovchiId])
+  @@index([mijozId])
+}
+
+// SMS Tarix (offline rejim uchun)
+model SmsLog {
+  id            String    @id @default(cuid())
+  
+  telefon       String
+  xabar         String
+  
+  yuborildi     Boolean   @default(false)
+  
+  yaratilgan    DateTime  @default(now())
+  
+  @@index([telefon])
+  @@index([yuborildi])
+}
+
+// Admin Sozlamalar
+model Sozlamalar {
+  id                String    @id @default(cuid())
+  
+  // Narxlar
+  boshlang_narx     Float     @default(5000)  // 5000 sum
+  km_narx           Float     @default(1000)  // 1 km uchun
+  vaqt_narx         Float     @default(500)   // 1 daqiqasi uchun
+  
+  // Kommissiya
+  kommissiya_foiz   Float     @default(20)    // 20%
+  
+  // Qo'shimcha
+  max_masofa        Float     @default(50)    // 50 km
+  
+  // Timestamps
+  yangilangan       DateTime  @updatedAt
+}
+
+// Admin Harakatlar Logi
+model AdminLog {
+  id            String    @id @default(cuid())
+  
+  admin_id      String
+  harakat       String    // Haydovchini bloklash, narx o'zgartirish
+  tafsili       String?
+  
+  yaratilgan    DateTime  @default(now())
+  
+  @@index([admin_id])
+  @@index([yaratilgan])
+}
+
+model Shahr {
+  id            String    @id @default(cuid())
+  buyurtmaId    String
+  buyurtma      Buyurtma  @relation(fields: [buyurtmaId], references: [id], onDelete: Cascade)
+  shahar        String
+  
+  @@index([buyurtmaId])
+}

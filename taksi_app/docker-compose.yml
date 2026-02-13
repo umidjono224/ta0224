@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: taksi_postgres
+    environment:
+      POSTGRES_USER: taksi_user
+      POSTGRES_PASSWORD: taksi_password
+      POSTGRES_DB: taksi_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taksi_user -d taksi_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - taksi_network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: taksi_backend
+    environment:
+      DATABASE_URL: postgresql://taksi_user:taksi_password@postgres:5432/taksi_db
+      NODE_ENV: production
+      JWT_SECRET: your_super_secret_jwt_key_change_this_in_production
+      YANDEX_API_KEY: ${YANDEX_API_KEY}
+      SMS_API_KEY: ${SMS_API_KEY}
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:3000,http://localhost:3001,http://localhost:3002
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/logs:/app/logs
+    networks:
+      - taksi_network
+    restart: unless-stopped
+
+  # Redis for caching (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: taksi_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - taksi_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  taksi_network:
+    driver: bridge

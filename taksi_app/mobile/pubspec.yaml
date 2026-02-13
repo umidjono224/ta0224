@@ -1,0 +1,94 @@
+name: taksi_app
+description: "TAKSI - Shahar taksi agregator aplikatsiyasi"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  riverpod: ^2.4.0
+  flutter_riverpod: ^2.4.0
+  
+  # HTTP va Network
+  http: ^1.1.0
+  socket_io_client: ^2.0.1
+  
+  # Local Storage
+  sqflite: ^2.3.0
+  path: ^1.8.3
+  
+  # Geolocation
+  geolocator: ^9.0.2
+  google_maps_flutter: ^2.5.0
+  yandex_mapkit: ^4.1.0
+  
+  # JSON Serialization
+  json_serializable: ^6.7.1
+  json_annotation: ^4.8.1
+  
+  # UI
+  flutter_svg: ^2.0.7
+  flutter_screenutil: ^5.9.0
+  shimmer: ^3.0.0
+  
+  # Sana va vaqt
+  intl: ^0.19.0
+  
+  # Authentication
+  flutter_secure_storage: ^9.0.0
+  
+  # Localization (Uzbek)
+  get_storage: ^2.1.1
+  
+  # Utils
+  uuid: ^4.0.0
+  logger: ^2.0.2+1
+  
+  # Image handling
+  image_picker: ^1.0.4
+  
+  # Phone formatting
+  intl_phone_number_input: ^0.7.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  
+  flutter_lints: ^3.0.0
+  build_runner: ^2.4.6
+  json_serializable: ^6.7.1
+
+flutter:
+  uses-material-design: true
+  
+  # Assets
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+  
+  # Fonts
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+    
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
