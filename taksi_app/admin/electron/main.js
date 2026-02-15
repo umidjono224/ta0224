@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const isDev = require('electron-is-dev');
 
@@ -10,13 +10,16 @@ function createWindow() {
     height: 900,
     minWidth: 1000,
     minHeight: 700,
+    show: false,
     webPreferences: {
       nodeIntegration: false,
       enableRemoteModule: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.js'),
+      // Enable dev tools in development
+      devTools: isDev,
     },
-    icon: path.join(__dirname, '../build/icon.ico')
+    icon: path.join(__dirname, '../public/favicon.ico')
   });
 
   const startUrl = isDev
@@ -25,6 +28,12 @@ function createWindow() {
 
   mainWindow.loadURL(startUrl);
 
+  // Show window once ready
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+  });
+
+  // Open dev tools in development
   if (isDev) {
     mainWindow.webContents.openDevTools();
   }
@@ -34,20 +43,20 @@ function createWindow() {
   });
 }
 
-// Menu
+// Create menu template
 const template = [
   {
-    label: 'Fayl',
+    label: 'File',
     submenu: [
       {
-        label: 'Chiqish',
+        label: 'Exit',
         accelerator: 'CmdOrCtrl+Q',
         click: () => app.quit()
       }
     ]
   },
   {
-    label: 'Tahrir',
+    label: 'Edit',
     submenu: [
       { role: 'undo' },
       { role: 'redo' },
@@ -58,11 +67,34 @@ const template = [
     ]
   },
   {
-    label: 'Ko\'rish',
+    label: 'View',
     submenu: [
       { role: 'reload' },
       { role: 'forceReload' },
-      { role: 'toggleDevTools' }
+      { role: 'toggleDevTools' },
+      { type: 'separator' },
+      { role: 'resetZoom' },
+      { role: 'zoomIn' },
+      { role: 'zoomOut' },
+      { type: 'separator' },
+      { role: 'togglefullscreen' }
+    ]
+  },
+  {
+    label: 'Help',
+    submenu: [
+      {
+        label: 'About TAKSI Admin',
+        click: () => {
+          const { dialog } = require('electron');
+          dialog.showMessageBox(mainWindow, {
+            type: 'info',
+            title: 'About TAKSI Admin',
+            message: 'TAKSI Admin Panel v1.0.0',
+            detail: 'Professional admin dashboard for TAKSI taxi aggregator platform.\n\nBuilt with React and Electron.'
+          });
+        }
+      }
     ]
   }
 ];
@@ -70,6 +102,11 @@ const template = [
 const menu = Menu.buildFromTemplate(template);
 Menu.setApplicationMenu(menu);
 
+// IPC handlers
+ipcMain.handle('get-app-version', () => app.getVersion());
+ipcMain.handle('get-platform', () => process.platform);
+
+// App events
 app.on('ready', createWindow);
 
 app.on('window-all-closed', () => {
@@ -83,3 +120,18 @@ app.on('activate', () => {
     createWindow();
   }
 });
+
+// Prevent multiple instances
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    // Someone tried to run a second instance, we should focus our window.
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
